@@ -78,7 +78,8 @@ textarea { padding: 10px 12px; min-height: 70px; resize: vertical; }
 .chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: .9rem; }
 .chip.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .chip:disabled { opacity: .45; }
-.pkrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pkrow { display: flex; align-items: center; gap: 10px; padding: 10px 8px; margin: 0 -8px; border-bottom: 1px solid var(--line); border-radius: 8px; }
+.pkrow.alt { background: var(--chip); }
 .pkrow .nm { flex: 1; min-width: 0; }
 .pkrow input.q { width: 84px; flex: 0 0 auto; }
 .pkrow .ck { width: 24px; height: 24px; flex: 0 0 auto; }
@@ -140,7 +141,7 @@ textarea { padding: 10px 12px; min-height: 70px; resize: vertical; }
 <script>
 (() => {
 'use strict';
-const VERSION = 'V4I3';
+const VERSION = 'V4I4';
 const MAX_EDGE = 3000, QUALITY = 0.85, THUMB = 240;
 const QTY_TYPES = ['Num of Units', 'Linear Ft', 'Sqft', 'Sqr Yards'];
 const UNIT_SHORT = { 'Num of Units': 'ea', 'Linear Ft': 'LF', 'Sqft': 'SF', 'Sqr Yards': 'SY' };
@@ -852,7 +853,7 @@ function pkgStart(roomId, photoIds, ids, replace) {
 function pkgLeaf(title, rows, redraw) {
   const box = h('div', {});
   if (title) box.append(h('div', { class: 'crumb', style: 'margin-top:10px', text: title }));
-  const seenGroups = new Set();
+  const seenGroups = new Set(); let stripe = 0;
   rows.open = rows.open || new Set();
   rows.forEach((r) => {
     const g = r.x.group;
@@ -866,7 +867,7 @@ function pkgLeaf(title, rows, redraw) {
     const q = h('input', { class: 'q', type: 'text', inputmode: 'decimal', value: r.on ? String(r.qty) : '', disabled: !r.on || r.it.e === 'Lump sum',
       placeholder: r.x.rule === 'Measure' ? 'measure' : '', oninput: (e) => { r.qty = numH(e.target.value); r.touched = true; pkgCopy(rows); rows.forEach((o) => { if (o !== r && o.el) { const inp = o.el.querySelector('input.q'); if (inp && o.on && document.activeElement !== inp) inp.value = String(o.qty); } }); } });
     const toggle = () => { if (g) { const was = r.on; rows.filter((o) => o.x.group === g).forEach((o) => { o.on = false; }); r.on = !was; if (r.on) rows.open.delete(g); else rows.open.add(g); } else r.on = !r.on; redraw(); };
-    const el = h('div', { class: 'pkrow' + (r.on ? '' : ' off') },
+    const el = h('div', { class: 'pkrow' + (r.on ? '' : ' off') + (stripe++ % 2 ? ' alt' : '') },
       h('button', { class: 'chip' + (r.on ? ' on' : ''), style: 'min-height:32px;padding:0 10px;flex:0 0 auto', onclick: toggle }, g ? (r.on ? '●' : '○') : (r.on ? '✓' : '+')),
       h('div', { class: 'nm' }, h('div', { class: 'small', text: r.it.n }), h('div', { class: 'muted small', text: `${r.it.np ? 'needs pricing' : money(r.it.p) + ' / ' + unit}${r.x.rule === 'Measure' ? ' · measure on site' : r.x.rule === 'Under air' ? ' · from under air' : r.x.rule === 'Under roof' ? ' · from under roof' : r.x.rule === 'Copy' ? ' · matches ' + ((itemById(r.x.from) || {}).n || '').slice(0, 30) : ''}` })),
       q, h('span', { class: 'muted small', style: 'flex:0 0 28px', text: unit }));
